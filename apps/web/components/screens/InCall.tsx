@@ -12,7 +12,7 @@ import {
   type AgentState,
   type TrackReference,
 } from "@livekit/components-react";
-import { Track } from "livekit-client";
+import { ConnectionState, Track } from "livekit-client";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { useIdle } from "@/hooks/useIdle";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -40,6 +40,10 @@ const AGENT_OFFLINE_HINT_MS = 15_000;
 const CONTROLS_IDLE_MS = 3_000;
 /** How many of Lumi's recent caption segments to show. */
 const CAPTION_SEGMENTS = 2;
+/** Show the countdown in the last 2 minutes of the call's allowance. */
+const COUNTDOWN_FROM_S = 120;
+/** Screen readers hear the time left only at these points, not every second. */
+const ANNOUNCE_AT_S = new Set([120, 60, 10]);
 
 const RING_DOT: Record<RingState, string> = {
   idle: "bg-white/50",
@@ -79,10 +83,41 @@ type Props = {
   /** Called whenever the conversation is live (the controller keeps the first time). */
   onLive: () => void;
   onLeave: () => void;
+  /** Longest this call may last (the user's remaining minutes, from /api/token). */
+  maxSeconds: number;
+  /** The allowance ran out: the call is ended (the server counts the real time either way). */
+  onLimit: () => void;
   focusHeading: boolean;
 };
 
-export function InCall({ persona, prefs, deviceError, onLive, onLeave, focusHeading }: Props) {
+function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Seconds left in this call, counted from when the room connected (that's when
+ * LiveKit's webhook starts the server-side count too). Null before connecting.
+ */
+function useSecondsLeft(connection: ConnectionState, maxSeconds: number): number | null {
+  const [connectedAt, setConnectedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (connection === ConnectionState.Connected && connectedAt === null) setConnectedAt(Date.now());
+  }, [connection, connectedAt]);
+
+  useEffect(() => {
+    if (connectedAt === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [connectedAt]);
+
+  if (connectedAt === null) return null;
+  return maxSeconds - (now - connectedAt) / 1000;
+}
+
+export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSeconds, onLimit, focusHeading }: Props) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>(focusHeading);
   const room = useRoomContext();
   const connection = useConnectionState();
@@ -153,6 +188,27 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, focusHead
     void room.disconnect();
   };
 
+  // The minutes cap. The agent also hangs up at the limit (room metadata), and the
+  // server bills LiveKit's real times, so skipping this in the browser gains nothing.
+  const secondsLeft = useSecondsLeft(connection, maxSeconds);
+  const limitHit = secondsLeft !== null && secondsLeft <= 0;
+  useEffect(() => {
+    if (!limitHit) return;
+    onLimit();
+    void room.disconnect();
+  }, [limitHit, onLimit, room]);
+  const showCountdown = secondsLeft !== null && secondsLeft <= COUNTDOWN_FROM_S;
+  const wholeSecondsLeft = secondsLeft === null ? null : Math.ceil(secondsLeft);
+  const [announcement, setAnnouncement] = useState("");
+  useEffect(() => {
+    if (wholeSecondsLeft === null || !ANNOUNCE_AT_S.has(wholeSecondsLeft)) return;
+    setAnnouncement(
+      wholeSecondsLeft >= 60
+        ? `${wholeSecondsLeft / 60} minute${wholeSecondsLeft === 60 ? "" : "s"} left in this call`
+        : `${wholeSecondsLeft} seconds left in this call`,
+    );
+  }, [wholeSecondsLeft]);
+
   const errors = [deviceError, cameraError].filter((m): m is string => Boolean(m));
 
   return (
@@ -163,6 +219,9 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, focusHead
       {/* Screen readers hear the coarse status once per change, not every listening/speaking flip. */}
       <p role="status" className="sr-only">
         {STATUS_LABEL[status]}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
       </p>
 
       <GlowRing
@@ -188,6 +247,16 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, focusHead
           </span>
         </div>
 
+        {/* Time left, under the name: only in the last 2 minutes. */}
+        {showCountdown && secondsLeft !== null && (
+          <div
+            aria-hidden="true"
+            className="absolute top-14 left-3 rounded-full bg-accent px-3 py-1 text-sm font-medium text-on-accent tabular-nums shadow-lg"
+          >
+            {formatClock(secondsLeft)} left
+          </div>
+        )}
+
         {/* Your self-view, top right. */}
         {selfView && (
           <div className="absolute top-3 right-3 aspect-[3/4] w-24 overflow-hidden rounded-2xl bg-black shadow-lg ring-1 ring-white/30 sm:aspect-video sm:w-40 md:w-52">
@@ -197,7 +266,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, focusHead
         )}
 
         {/* Notices: errors and the autoplay button. */}
-        <div className="absolute inset-x-3 top-16 mx-auto flex max-w-md flex-col items-center gap-2">
+        <div className="absolute inset-x-3 top-24 mx-auto flex max-w-md flex-col items-center gap-2">
           {errors.map((message) => (
             <p
               key={message}

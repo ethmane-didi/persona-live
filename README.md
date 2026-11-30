@@ -40,7 +40,7 @@ One phase at a time. Don't start the next until the current one works.
 - [x] **Phase 1: Voice only.** PersonaPlex on a rented GPU, talking with the role prompt from `prompts/persona.md`.
 - [ ] **Phase 2: Browser voice.** LiveKit agent wraps PersonaPlex; the Next.js page streams the mic and plays the reply. Barge-in works. (Page done; end-to-end test with the pod pending.)
 - [ ] **Phase 3: Face + camera.** MuseTalk video of Lumi in sync with her voice (under 100 ms of drift); camera on/off on the page; the agent describes your camera at the start.
-- [ ] **Phase 4: Product shell.** Supabase login, minutes cap per user, session logging, landing page.
+- [ ] **Phase 4: Product shell.** Supabase login (magic link, optional Google), 10 min/day cap counted from LiveKit webhooks, call sessions and ratings in Postgres with RLS. Built, not yet tested against a real Supabase project; setup in `apps/web/README.md`. Landing page still to do.
 
 ## Open items before any commercial launch
 

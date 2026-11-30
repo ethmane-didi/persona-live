@@ -1,9 +1,35 @@
 import { TalkToLumi } from "@/components/TalkToLumi";
+import type { Account } from "@/lib/account";
+import { createSupabaseServer } from "@/lib/supabase/server";
+import { fetchUsage } from "@/lib/usage";
 
-export default function HomePage() {
+// Rendered per request: it reads the signed-in user and today's minutes on the server.
+export const dynamic = "force-dynamic";
+
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function HomePage({ searchParams }: Props) {
+  const params = await searchParams;
+  const authError = typeof params.auth_error === "string" ? params.auth_error : null;
+
+  let account: Account | null = null;
+  const supabase = await createSupabaseServer();
+  if (supabase) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) account = { email: user.email ?? "", usage: await fetchUsage(supabase) };
+  }
+
   return (
     <main>
-      <TalkToLumi />
+      <TalkToLumi
+        account={account}
+        googleEnabled={process.env.NEXT_PUBLIC_AUTH_GOOGLE === "true"}
+        authError={authError}
+      />
     </main>
   );
 }

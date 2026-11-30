@@ -15,27 +15,28 @@ import {
   type DevicePrefs,
 } from "@/lib/media";
 import type { Persona } from "@/lib/personas";
-import { fetchConnectionDetails, TOKEN_FRESH_MS } from "@/lib/token";
+import { fetchConnectionDetails, TokenRequestError } from "@/lib/token";
+import { canStartCall, type Usage } from "@/lib/usage";
 import { Button } from "../ui/Button";
 import { ArrowLeftIcon, CameraIcon, CameraOffIcon, CheckIcon, HeadphonesIcon, SpeakerIcon } from "../ui/icons";
 import { LevelMeter } from "../ui/LevelMeter";
+import { LimitReachedText, MinutesChip } from "../ui/MinutesChip";
 
 type Props = {
   persona: Persona;
   initialPrefs: DevicePrefs;
   onJoin: (prefs: DevicePrefs, details: ConnectionDetails) => void;
   onBack: () => void;
+  /** The server says the session is gone: send the user to sign in again. */
+  onSignedOut: () => void;
+  /** Today's minutes; null if unknown. */
+  usage: Usage | null;
   focusHeading: boolean;
 };
 
-type TokenState =
-  | { status: "loading" }
-  | { status: "ready"; details: ConnectionDetails; fetchedAt: number }
-  | { status: "error"; message: string };
-
 type Devices = { mics: MediaDeviceInfo[]; cameras: MediaDeviceInfo[] };
 
-export function DeviceCheck({ persona, initialPrefs, onJoin, onBack, focusHeading }: Props) {
+export function DeviceCheck({ persona, initialPrefs, onJoin, onBack, onSignedOut, usage, focusHeading }: Props) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>(focusHeading);
   const [prefs, setPrefs] = useState<DevicePrefs>(initialPrefs);
 
@@ -46,7 +47,6 @@ export function DeviceCheck({ persona, initialPrefs, onJoin, onBack, focusHeadin
   const [camError, setCamError] = useState<string | null>(null);
   const [devices, setDevices] = useState<Devices>({ mics: [], cameras: [] });
 
-  const [token, setToken] = useState<TokenState>({ status: "loading" });
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
@@ -124,46 +124,30 @@ export function DeviceCheck({ persona, initialPrefs, onJoin, onBack, focusHeadin
     return () => navigator.mediaDevices.removeEventListener("devicechange", update);
   }, [micStream, camStream]);
 
-  // Fetch the room token while the user checks their devices, so Join is instant.
-  // No AbortController: aborting on unmount (which React's dev mode does once on
-  // purpose) shows up as a runtime error in the Next.js overlay. The request is
-  // tiny, so a stale one is simply ignored.
-  useEffect(() => {
-    let cancelled = false;
-    fetchConnectionDetails().then(
-      (details) => {
-        if (!cancelled) setToken({ status: "ready", details, fetchedAt: Date.now() });
-      },
-      (error: unknown) => {
-        if (!cancelled) setToken({ status: "error", message: error instanceof Error ? error.message : String(error) });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const join = async () => {
     setJoinError(null);
     setJoining(true);
     try {
-      const details =
-        token.status === "ready" && Date.now() - token.fetchedAt < TOKEN_FRESH_MS
-          ? token.details
-          : await fetchConnectionDetails();
+      // Fetched on Join, not earlier: each token starts a call session on the server.
+      const details = await fetchConnectionDetails(persona.id);
       // Release the preview so LiveKit can open the same devices cleanly.
       stopStream(micStream);
       stopStream(camStream);
       onJoin(prefs, details);
     } catch (error) {
-      setJoinError(error instanceof Error ? error.message : String(error));
       setJoining(false);
+      if (error instanceof TokenRequestError && error.code === "not_signed_in") {
+        onSignedOut();
+        return;
+      }
+      setJoinError(error instanceof Error ? error.message : String(error));
     }
   };
 
   const activeMicId = prefs.micId ?? micStream?.getAudioTracks()[0]?.getSettings().deviceId;
   const activeCameraId = prefs.cameraId ?? camStream?.getVideoTracks()[0]?.getSettings().deviceId;
   const micReady = micStream !== null;
+  const limitReached = !canStartCall(usage);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-5 pt-6 pb-10 motion-safe:animate-fade-in sm:px-8">
@@ -183,6 +167,7 @@ export function DeviceCheck({ persona, initialPrefs, onJoin, onBack, focusHeadin
           Let&apos;s check your mic and camera
         </h1>
         <p className="mt-2 text-muted">You can change these during the call too.</p>
+        {usage && <MinutesChip usage={usage} className="mt-4" />}
       </header>
 
       <div className="mt-8 grid gap-5 md:grid-cols-[1.35fr_1fr]">
@@ -270,10 +255,14 @@ export function DeviceCheck({ persona, initialPrefs, onJoin, onBack, focusHeadin
 
       <div className="mt-8 flex flex-col items-center gap-3 text-center">
         {joinError && <Notice>{joinError}</Notice>}
-        {!joinError && token.status === "error" && <Notice>{token.message}</Notice>}
+        {limitReached && usage && (
+          <p role="alert" className="text-sm font-medium text-danger">
+            <LimitReachedText usage={usage} />
+          </p>
+        )}
         {!micReady && !micError && <p className="text-sm text-muted">Waiting for your microphone…</p>}
         {micError && <p className="text-sm text-muted">{persona.name} needs your microphone to hear you.</p>}
-        <Button size="lg" onClick={join} disabled={!micReady || joining} className="w-full sm:w-auto sm:min-w-56">
+        <Button size="lg" onClick={join} disabled={!micReady || joining || limitReached} className="w-full sm:w-auto sm:min-w-56">
           {joining ? "Joining…" : `Join ${persona.name}`}
         </Button>
         <p className="max-w-md text-xs text-muted">{DATA_DISCLOSURE}</p>

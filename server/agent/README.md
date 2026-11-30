@@ -123,3 +123,8 @@ and the changes to `main.py`) is written but not yet run.
   video. Expect ~300 ms. If it keeps growing, the face can't keep real time (see `server/face/README.md`).
 - `face service failed, continuing with voice only`: the face stream broke mid-call; her
   video track is removed and the page shows the voice-only tile.
+- `room lumi-…: call limit N s`: the room came from the web app with the user's remaining
+  minutes (room metadata `max_seconds`). At the limit you'll see
+  `minutes cap reached after N s, ending the call` and the agent deletes the room, which
+  disconnects everyone. Rooms made elsewhere (e.g. the Agents Playground) have no limit.
+  Untested until the next GPU session.

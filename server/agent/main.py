@@ -23,6 +23,7 @@ Run on the GPU pod (see server/agent/README.md):
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import sys
@@ -31,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 from dotenv import load_dotenv
-from livekit import rtc
+from livekit import api, rtc
 from livekit.agents import AgentServer, AutoSubscribe, JobContext, cli
 from livekit.agents.types import (
     ATTRIBUTE_AGENT_STATE,
@@ -74,6 +75,22 @@ OUTPUT_QUEUE_MS = 400
 CAPTION_PAUSE_S = 1.0
 
 logger = logging.getLogger("persona-agent")
+
+
+def call_limit_s(metadata: str | None) -> float | None:
+    """The call's time limit in seconds, or None for no limit.
+
+    apps/web/app/api/token puts {"max_seconds": ...} (the user's remaining minutes
+    for today, capped at 30 min) in the room metadata. Rooms created another way,
+    e.g. from the LiveKit Agents Playground, have no limit.
+    """
+    try:
+        value = json.loads(metadata or "{}").get("max_seconds")
+    except (ValueError, AttributeError):
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    return None
 server = AgentServer()
 
 
@@ -163,6 +180,13 @@ async def entrypoint(ctx: JobContext) -> None:
     await set_agent_state(ctx, "initializing")
     user = await ctx.wait_for_participant()
     logger.info("room %s: user %s joined", ctx.room.name, user.identity)
+
+    # Minutes cap: counted from the user joining, which is also when LiveKit's
+    # webhook starts the server-side count.
+    limit_s = call_limit_s(ctx.room.metadata)
+    if limit_s is not None:
+        logger.info("room %s: call limit %.0f s", ctx.room.name, limit_s)
+    joined_at = asyncio.get_running_loop().time()
 
     description, camera_on = await see_user(user)
     text_prompt = prompt_with_vision(load_runtime_prompt(PERSONA_PROMPT_PATH), description, camera_on)
@@ -261,7 +285,25 @@ async def entrypoint(ctx: JobContext) -> None:
                 source.queued_duration * 1000, output.delay_s() * 1000,
             )
 
-    tasks = [asyncio.create_task(t()) for t in (read_mic, send_mic, play_persona, output.run, log_stats)]
+    async def enforce_limit() -> None:
+        # The browser also leaves at the limit, but it can't be trusted to; this is
+        # the hard stop. Deleting the room disconnects everyone, and LiveKit's
+        # webhook then records the real call length.
+        if limit_s is None:
+            await asyncio.Event().wait()  # no limit: wait forever
+            return
+        remaining = limit_s - (asyncio.get_running_loop().time() - joined_at)
+        await asyncio.sleep(max(0.0, remaining))
+        logger.info("room %s: minutes cap reached after %.0f s, ending the call", ctx.room.name, limit_s)
+        try:
+            await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.room.name))
+        except Exception:
+            logger.exception("couldn't delete room %s at the minutes cap", ctx.room.name)
+
+    tasks = [
+        asyncio.create_task(t())
+        for t in (read_mic, send_mic, play_persona, output.run, log_stats, enforce_limit)
+    ]
     try:
         # play_persona ends when PersonaPlex closes the connection; any task
         # failing also ends the conversation.

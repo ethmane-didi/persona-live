@@ -2,10 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
-import { AI_DISCLOSURE, DATA_DISCLOSURE } from "@/lib/disclosure";
+import { ACCOUNT_DISCLOSURE, AI_DISCLOSURE, DATA_DISCLOSURE } from "@/lib/disclosure";
 import type { Persona } from "@/lib/personas";
+import { canStartCall, type Usage } from "@/lib/usage";
 import { Button } from "../ui/Button";
 import { PauseIcon, PlayIcon, SpeakerIcon } from "../ui/icons";
+import { LimitReachedText, MinutesChip } from "../ui/MinutesChip";
 import { Portrait } from "../ui/Portrait";
 
 type Props = {
@@ -15,14 +17,29 @@ type Props = {
   consent: boolean;
   onConsentChange: (value: boolean) => void;
   onStart: () => void;
+  signedIn: boolean;
+  /** Today's minutes; null when signed out or unknown. */
+  usage: Usage | null;
   focusHeading: boolean;
 };
 
-export function Welcome({ personas, persona, onPersonaChange, consent, onConsentChange, onStart, focusHeading }: Props) {
+export function Welcome({
+  personas,
+  persona,
+  onPersonaChange,
+  consent,
+  onConsentChange,
+  onStart,
+  signedIn,
+  usage,
+  focusHeading,
+}: Props) {
   const headingRef = useFocusOnMount<HTMLHeadingElement>(focusHeading);
   const consentRef = useRef<HTMLInputElement | null>(null);
   const [showConsentHint, setShowConsentHint] = useState(false);
   const consentHintId = useId();
+  const [showLimit, setShowLimit] = useState(false);
+  const limitReached = signedIn && !canStartCall(usage);
 
   // The button stays clickable (disabled buttons can't be focused or explained);
   // without the tick it says why and moves focus to the checkbox.
@@ -30,6 +47,10 @@ export function Welcome({ personas, persona, onPersonaChange, consent, onConsent
     if (!consent) {
       setShowConsentHint(true);
       consentRef.current?.focus();
+      return;
+    }
+    if (limitReached) {
+      setShowLimit(true);
       return;
     }
     onStart();
@@ -47,6 +68,7 @@ export function Welcome({ personas, persona, onPersonaChange, consent, onConsent
         {persona.name}
       </h1>
       <p className="mt-3 max-w-sm text-lg text-balance text-muted">{persona.tagline}</p>
+      {signedIn && usage && <MinutesChip usage={usage} className="mt-4" />}
 
       <VoicePreview persona={persona} />
 
@@ -108,13 +130,20 @@ export function Welcome({ personas, persona, onPersonaChange, consent, onConsent
         )}
       </div>
 
+      {showLimit && usage && (
+        <p role="alert" className="mt-6 text-sm font-medium text-danger">
+          <LimitReachedText usage={usage} />
+        </p>
+      )}
       <Button size="lg" onClick={start} className="mt-6 w-full sm:w-auto">
         Start conversation
       </Button>
+      {!signedIn && <p className="mt-3 text-sm text-muted">You&apos;ll sign in first, with a link sent to your email.</p>}
 
       <footer className="mt-auto space-y-1 pt-10 text-xs text-muted">
         <p>{AI_DISCLOSURE} She listens while she talks, so you can interrupt any time.</p>
         <p>{DATA_DISCLOSURE}</p>
+        <p>{ACCOUNT_DISCLOSURE}</p>
       </footer>
     </div>
   );
