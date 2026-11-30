@@ -38,12 +38,25 @@ observability stores traces and transcripts). Update that text if observability 
 
 ## How it fits together
 
+The page has four screens: **Welcome → Device check → In-call → End**. The look
+("Lumi, warm light") lives in `app/globals.css`: colour tokens for light and dark mode
+(dark follows the system), the sunrise portrait and the glow ring. Fonts are Fraunces and
+DM Sans via `next/font` (self-hosted, OFL). With "reduce motion" on, all animation stops.
+
 | File | What it does |
 |---|---|
 | `app/api/token/route.ts` | `POST /api/token`: creates a short-lived (15 min) LiveKit token for a fresh room. Reads the secret from `.env.local` on the server; it never reaches the browser |
-| `components/TalkToLumi.tsx` | The button, the token fetch, joining the room with the mic on (echo cancellation on), playing Lumi's audio |
-| `components/LumiSession.tsx` | In-room UI: status, Lumi's video (or a voice visualizer until her face runs), your self-view, live captions, mic and camera toggles, leave |
+| `app/api/feedback/route.ts` | `POST /api/feedback`: the end-screen rating. No database until Phase 4, so it's only printed in the `npm run dev` terminal |
+| `components/TalkToLumi.tsx` | Moves between the four screens; joins the LiveKit room with the chosen devices and plays Lumi's audio |
+| `components/screens/Welcome.tsx` | Portrait, persona switcher, voice preview (disabled until a clip is recorded), required 18+ / AI checkbox, Start |
+| `components/screens/DeviceCheck.tsx` | Camera preview, mic level meter, device pickers, speaker chime, headphones tip; fetches the token early so Join is quick |
+| `components/screens/InCall.tsx` | Lumi's video (or portrait / demo video) with the glow ring, self-view, captions, controls that fade when idle |
+| `components/screens/End.tsx` | Call length, 1–5 rating with optional comment, Talk again / Back to start |
+| `components/ui/` | Button, IconButton, Portrait, GlowRing (speaking glow follows Lumi's volume), LevelMeter, icons |
 | `components/DemoVideo.tsx` | Local canvas test pattern for Lumi's tile (layout check only) |
+| `hooks/` | `useIdle`, `useMicLevel` (Web Audio), `useReducedMotion`, `useFocusOnMount` |
+| `lib/personas.ts` | Personas for the switcher (only Lumi). Add `voicePreviewUrl` / `portraitUrl` once we have licensed assets |
+| `lib/media.ts` | Mic/camera settings (echo cancellation on) and plain-language device errors |
 | `lib/disclosure.ts` | The AI and data disclosures shown on the page |
 | `lib/lumi-status.ts` | Turns room connection + agent state into one status: Connecting → Waiting for Lumi → Lumi is getting ready → Live |
 

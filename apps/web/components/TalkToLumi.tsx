@@ -1,118 +1,157 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { LiveKitRoom, RoomAudioRenderer, StartAudio } from "@livekit/components-react";
-import { DisconnectReason, MediaDeviceFailure } from "livekit-client";
-import type { ConnectionDetails, TokenError } from "@/lib/connection-details";
-import { LumiSession } from "./LumiSession";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react";
+import { DisconnectReason, type MediaDeviceFailure } from "livekit-client";
+import type { ConnectionDetails } from "@/lib/connection-details";
+import { cameraCaptureOptions, deviceFailureMessage, micCaptureOptions, type DevicePrefs } from "@/lib/media";
+import { getPersona, LUMI, PERSONAS } from "@/lib/personas";
+import { DeviceCheck } from "./screens/DeviceCheck";
+import { End, type CallSummary } from "./screens/End";
+import { InCall } from "./screens/InCall";
+import { Welcome } from "./screens/Welcome";
 
-type Phase =
-  | { kind: "idle" }
-  | { kind: "fetching-token" }
-  | { kind: "in-room"; details: ConnectionDetails }
-  | { kind: "error"; message: string };
-
-// Browser audio processing for the mic. Echo cancellation matters most:
-// PersonaPlex hears you while it talks, so without it Lumi hears herself.
-const MIC_OPTIONS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-
-function micFailureMessage(failure?: MediaDeviceFailure): string {
-  switch (failure) {
-    case MediaDeviceFailure.PermissionDenied:
-      return "Microphone access was blocked. Allow the mic for this site in your browser settings, then try again.";
-    case MediaDeviceFailure.NotFound:
-      return "No microphone found. Plug one in and try again.";
-    case MediaDeviceFailure.DeviceInUse:
-      return "Your microphone is being used by another app. Close it and try again.";
-    default:
-      return "Couldn't start your microphone.";
-  }
-}
+/** The four screens, in order: welcome → device check → in-call → end. */
+type Step =
+  | { kind: "welcome" }
+  | { kind: "device-check" }
+  | { kind: "in-call"; details: ConnectionDetails }
+  | { kind: "ended"; summary: CallSummary };
 
 export function TalkToLumi() {
-  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const [micError, setMicError] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>({ kind: "welcome" });
+  // Focus moves to each new screen's heading, but not on first page load.
+  const [navigated, setNavigated] = useState(false);
+  const [personaId, setPersonaId] = useState(LUMI.id);
+  const [consent, setConsent] = useState(false);
+  const [prefs, setPrefs] = useState<DevicePrefs>({ cameraOn: false });
+  const [deviceError, setDeviceError] = useState<string | null>(null);
+
   // Set when the user clicks Leave, so that disconnect isn't shown as an error.
   const leavingRef = useRef(false);
+  // When the conversation first went live, for the call length on the end screen.
+  const liveSinceRef = useRef<number | null>(null);
 
-  const start = useCallback(async () => {
-    leavingRef.current = false;
-    setMicError(null);
-    setPhase({ kind: "fetching-token" });
-    try {
-      const res = await fetch("/api/token", { method: "POST" });
-      const body: unknown = await res.json();
-      if (!res.ok) {
-        const message = (body as Partial<TokenError>).error ?? `Token request failed (HTTP ${res.status}).`;
-        setPhase({ kind: "error", message });
-        return;
-      }
-      setPhase({ kind: "in-room", details: body as ConnectionDetails });
-    } catch {
-      setPhase({ kind: "error", message: "Couldn't reach /api/token. Is `npm run dev` still running?" });
-    }
+  const persona = getPersona(personaId);
+
+  const go = useCallback((next: Step) => {
+    setNavigated(true);
+    setStep(next);
+  }, []);
+
+  const endCall = useCallback(
+    (error: string | null) => {
+      const since = liveSinceRef.current;
+      go({ kind: "ended", summary: { liveMs: since === null ? null : Date.now() - since, error } });
+    },
+    [go],
+  );
+
+  const join = useCallback(
+    (chosen: DevicePrefs, details: ConnectionDetails) => {
+      setPrefs(chosen);
+      setDeviceError(null);
+      leavingRef.current = false;
+      liveSinceRef.current = null;
+      go({ kind: "in-call", details });
+    },
+    [go],
+  );
+
+  const onLive = useCallback(() => {
+    liveSinceRef.current ??= Date.now();
   }, []);
 
   const leave = useCallback(() => {
     leavingRef.current = true;
-    setPhase({ kind: "idle" });
-  }, []);
+    endCall(null);
+  }, [endCall]);
 
-  const onDisconnected = useCallback((reason?: DisconnectReason) => {
-    if (leavingRef.current || reason === DisconnectReason.CLIENT_INITIATED) {
-      setPhase({ kind: "idle" });
-      return;
-    }
-    setPhase({
-      kind: "error",
-      message: `Disconnected from LiveKit${reason !== undefined ? ` (${DisconnectReason[reason]})` : ""}.`,
-    });
-  }, []);
-
-  const onError = useCallback((error: Error) => {
-    setPhase({ kind: "error", message: `LiveKit error: ${error.message}` });
-  }, []);
-
-  if (phase.kind === "in-room") {
-    return (
-      <LiveKitRoom
-        serverUrl={phase.details.serverUrl}
-        token={phase.details.participantToken}
-        connect
-        audio={MIC_OPTIONS}
-        video={false}
-        onDisconnected={onDisconnected}
-        onError={onError}
-        onMediaDeviceFailure={(failure) => setMicError(micFailureMessage(failure))}
-        className="w-full"
-      >
-        <LumiSession micError={micError} onLeave={leave} />
-        {/* Plays Lumi's audio track. */}
-        <RoomAudioRenderer />
-        {/* Shown only if the browser blocked autoplay. */}
-        <StartAudio
-          label="Click to hear Lumi"
-          className="mx-auto mt-4 block rounded-full bg-amber-500 px-5 py-2 text-sm font-medium text-neutral-950"
-        />
-      </LiveKitRoom>
-    );
-  }
-
-  return (
-    <div className="flex w-full flex-col items-center gap-4">
-      {phase.kind === "error" && (
-        <p role="alert" className="w-full rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-          {phase.message}
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={start}
-        disabled={phase.kind === "fetching-token"}
-        className="rounded-full bg-violet-500 px-8 py-4 text-lg font-medium text-white shadow-lg shadow-violet-500/20 transition hover:bg-violet-400 disabled:cursor-wait disabled:opacity-60"
-      >
-        {phase.kind === "fetching-token" ? "Connecting…" : phase.kind === "error" ? "Try again" : "Talk to Lumi"}
-      </button>
-    </div>
+  const onDisconnected = useCallback(
+    (reason?: DisconnectReason) => {
+      if (leavingRef.current || reason === DisconnectReason.CLIENT_INITIATED) return;
+      leavingRef.current = true;
+      endCall(`The call dropped${reason !== undefined ? ` (${DisconnectReason[reason]})` : ""}.`);
+    },
+    [endCall],
   );
+
+  const onError = useCallback(
+    (error: Error) => {
+      if (leavingRef.current) return;
+      leavingRef.current = true;
+      endCall(`LiveKit error: ${error.message}`);
+    },
+    [endCall],
+  );
+
+  const onDeviceFailure = useCallback((failure?: MediaDeviceFailure, kind?: MediaDeviceKind) => {
+    setDeviceError(deviceFailureMessage(failure, kind));
+  }, []);
+
+  // Stable objects: LiveKitRoom re-applies these when they change identity.
+  const audioOptions = useMemo(() => micCaptureOptions(prefs), [prefs]);
+  const videoOptions = useMemo(() => (prefs.cameraOn ? cameraCaptureOptions(prefs) : false), [prefs]);
+
+  switch (step.kind) {
+    case "welcome":
+      return (
+        <Welcome
+          personas={PERSONAS}
+          persona={persona}
+          onPersonaChange={setPersonaId}
+          consent={consent}
+          onConsentChange={setConsent}
+          onStart={() => go({ kind: "device-check" })}
+          focusHeading={navigated}
+        />
+      );
+
+    case "device-check":
+      return (
+        <DeviceCheck
+          persona={persona}
+          initialPrefs={prefs}
+          onJoin={join}
+          onBack={() => go({ kind: "welcome" })}
+          focusHeading={navigated}
+        />
+      );
+
+    case "in-call":
+      return (
+        <LiveKitRoom
+          serverUrl={step.details.serverUrl}
+          token={step.details.participantToken}
+          connect
+          audio={audioOptions}
+          video={videoOptions}
+          onDisconnected={onDisconnected}
+          onError={onError}
+          onMediaDeviceFailure={onDeviceFailure}
+        >
+          <InCall
+            persona={persona}
+            prefs={prefs}
+            deviceError={deviceError}
+            onLive={onLive}
+            onLeave={leave}
+            focusHeading={navigated}
+          />
+          {/* Plays Lumi's audio track. */}
+          <RoomAudioRenderer />
+        </LiveKitRoom>
+      );
+
+    case "ended":
+      return (
+        <End
+          persona={persona}
+          summary={step.summary}
+          onTalkAgain={() => go({ kind: "device-check" })}
+          onRestart={() => go({ kind: "welcome" })}
+          focusHeading={navigated}
+        />
+      );
+  }
 }

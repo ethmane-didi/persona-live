@@ -1,27 +1,200 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   Lumi, warm light: design tokens.
+   Light is "morning", dark ("evening") follows the system setting.
+   Text/background pairs are checked for WCAG AA contrast:
+     ink on canvas ~14:1, muted on canvas ~5.9:1, white on accent ~5.5:1,
+     dark: muted on canvas ~8:1, on-accent on accent ~8.8:1.
+   ------------------------------------------------------------------ */
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
+  --canvas: #fbf6ee;
+  --surface: #fffdf9;
+  --surface-2: #f4ebdf;
+  --ink: #2b2420;
+  --muted: #6b5d52;
+  --line: #e6d9c8;
+  --accent: #a8500f;
+  --accent-strong: #8c420c;
+  --on-accent: #ffffff;
+  --glow: #f4b26a;
+  --rose: #e9a6a0;
+  --ring-listen: #d9b48a;
+  --danger: #b3261e;
+  --stage: #2a211b; /* the video area: dark in both modes, like any video call */
 }
 
-/* LiveKit's <BarVisualizer> renders unstyled divs (we don't load
-   @livekit/components-styles). Bar heights come from inline styles;
-   data-lk-highlighted marks the bars lit by Lumi's voice. */
-.lk-audio-bar-visualizer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #17120e;
+    --surface: #211a15;
+    --surface-2: #2c231c;
+    --ink: #f3ebe1;
+    --muted: #b8a99a;
+    --line: #3a2f26;
+    --accent: #f2a541;
+    --accent-strong: #f6b862;
+    --on-accent: #1e140c;
+    --glow: #f2a541;
+    --rose: #d98e87;
+    --ring-listen: #f6e7d3;
+    --danger: #f2867d;
+    --stage: #0f0b08;
+  }
 }
 
-.lk-audio-bar {
-  width: 0.5rem;
-  min-height: 0.5rem;
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+  --color-glow: var(--glow);
+  --color-rose: var(--rose);
+  --color-danger: var(--danger);
+  --color-stage: var(--stage);
+
+  /* Set by next/font in app/layout.tsx (self-hosted, no requests to Google at runtime). */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --animate-breathe: breathe 7s ease-in-out infinite;
+  --animate-fade-in: fade-in 260ms ease-out both;
+}
+
+body {
+  background:
+    radial-gradient(120% 55% at 50% -12%, color-mix(in oklab, var(--glow) 24%, transparent), transparent 70%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+
+/* Fraunces' "soft" axis rounds the serifs: warmer, friendlier headings. */
+.font-display {
+  font-variation-settings: "SOFT" 100;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Portrait placeholder: an original "sunrise", not a face ---------- */
+.portrait-halo {
+  position: relative;
+  isolation: isolate;
+}
+
+.portrait-halo::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
   border-radius: 9999px;
-  background-color: rgb(255 255 255 / 0.15);
-  transition: background-color 150ms ease, height 100ms ease;
+  background: radial-gradient(circle, color-mix(in oklab, var(--glow) 45%, transparent) 0%, transparent 65%);
+  filter: blur(18px);
 }
 
-.lk-audio-bar[data-lk-highlighted="true"] {
-  background-color: rgb(167 139 250); /* violet-400 */
+.portrait-sun {
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 250 240 / 0.95) 0%, rgb(255 250 240 / 0) 36%),
+    radial-gradient(circle at 72% 82%, var(--rose) 0%, transparent 58%),
+    linear-gradient(160deg, #f9cf8f 0%, var(--glow) 38%, #e38a45 70%, var(--rose) 100%);
+  box-shadow:
+    inset 0 0 60px rgb(255 255 255 / 0.28),
+    0 30px 70px -28px color-mix(in oklab, #e38a45 70%, transparent);
+}
+
+/* ---------- Glow ring: Lumi's state around her video ---------- */
+.glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  transition:
+    box-shadow 300ms ease,
+    opacity 300ms ease;
+}
+
+.glow[data-state="idle"] {
+  box-shadow: none;
+}
+
+.glow[data-state="connecting"] {
+  box-shadow: 0 0 26px 2px color-mix(in oklab, var(--glow) 40%, transparent);
+  animation: glow-shimmer 2.4s ease-in-out infinite;
+}
+
+.glow[data-state="waiting"] {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--glow) 55%, transparent),
+    0 0 34px 4px color-mix(in oklab, var(--glow) 50%, transparent);
+  animation: glow-pulse 3.2s ease-in-out infinite;
+}
+
+.glow[data-state="listening"] {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--ring-listen) 80%, transparent),
+    0 0 36px 6px color-mix(in oklab, var(--ring-listen) 45%, transparent);
+}
+
+/* --level (0..1) is Lumi's voice volume, set from JS. */
+.glow[data-state="speaking"] {
+  box-shadow:
+    0 0 0 2px var(--glow),
+    0 0 calc(28px + 56px * var(--level, 0.4)) calc(4px + 14px * var(--level, 0.4))
+      color-mix(in oklab, var(--glow) 75%, transparent);
+  transition: box-shadow 90ms linear;
+}
+
+@keyframes glow-shimmer {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Respect "reduce motion": everything above becomes static. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
