@@ -67,22 +67,22 @@ export function ConversationView({ conversation, signedIn }: { conversation: Con
         </Banner>
       )}
 
-      <div className="mx-auto w-full max-w-5xl px-5 pt-6 pb-12 motion-safe:animate-fade-in sm:px-8">
+      <div className="mx-auto w-full max-w-[75rem] px-5 pt-6 pb-16 text-base motion-safe:animate-fade-in sm:px-8 lg:pt-8">
         <Link href="/" className={buttonClasses("ghost", "md", "-ml-3")}>
           <ArrowLeftIcon className="size-5" />
           Back to start
         </Link>
 
         {conversation.isSample && (
-          <p className="mt-4 rounded-2xl bg-glow/20 px-4 py-3 text-sm text-ink ring-1 ring-line">
+          <p className="mt-4 rounded-2xl bg-glow/20 px-5 py-3.5 text-base text-ink ring-1 ring-line">
             <strong className="font-medium">Sample conversation.</strong> Made-up data to show how a saved conversation
             will look. It isn&apos;t a real recording.
           </p>
         )}
 
-        <header className="mt-6">
-          <h1 className="font-display text-3xl font-medium tracking-tight text-balance sm:text-4xl">{title}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted">
+        <header className="mt-6 lg:mt-8">
+          <h1 className="font-display text-4xl font-medium tracking-tight text-balance sm:text-5xl">{title}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 text-lg text-muted">
             <span>{persona.name}</span>
             <span aria-hidden="true">·</span>
             <LocalDateTime iso={conversation.startedAt} />
@@ -95,8 +95,9 @@ export function ConversationView({ conversation, signedIn }: { conversation: Con
           </p>
         </header>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-5 lg:sticky lg:top-6">
+        {/* Wide screens: player ~2/3, transcript ~1/3 beside it. Mobile: stacked. */}
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)] lg:items-start">
+          <div className="flex flex-col gap-6 lg:sticky lg:top-6">
             <RecordingPlayer
               persona={persona}
               conversation={conversation}
@@ -108,35 +109,37 @@ export function ConversationView({ conversation, signedIn }: { conversation: Con
 
             <div className="flex flex-wrap gap-3">
               {persona.available ? (
-                <Link href={talkHref(persona.id)} className={buttonClasses("primary")}>
+                <Link href={talkHref(persona.id)} className={buttonClasses("primary", "lg")}>
                   Talk again
                 </Link>
               ) : (
-                <Button disabled>Talk again</Button>
+                <Button size="lg" disabled>
+                  Talk again
+                </Button>
               )}
               {other.available ? (
-                <Link href={talkHref(other.id)} className={buttonClasses("secondary")}>
+                <Link href={talkHref(other.id)} className={buttonClasses("secondary", "lg")}>
                   Talk to {other.name}
                 </Link>
               ) : (
-                <Button variant="secondary" disabled title={`${other.name} is coming soon`}>
+                <Button variant="secondary" size="lg" disabled title={`${other.name} is coming soon`}>
                   Talk to {other.name}
                 </Button>
               )}
-              <Button variant="ghost" disabled title="Coming with saved recordings">
+              <Button variant="ghost" size="lg" disabled title="Coming with saved recordings">
                 <DownloadIcon className="size-5" />
                 Download
               </Button>
-              <Button variant="ghost" disabled title="Coming with saved recordings">
+              <Button variant="ghost" size="lg" disabled title="Coming with saved recordings">
                 <TrashIcon className="size-5" />
                 Delete
               </Button>
             </div>
-            <p className="text-sm text-muted">
+            <p className="text-base text-muted">
               {!other.available && `${other.name} is coming soon. `}
               Download and Delete arrive together with saved recordings.
             </p>
-            <p className="text-xs text-muted">{aiDisclosure(persona.name)}</p>
+            <p className="text-sm text-muted">{aiDisclosure(persona.name)}</p>
           </div>
 
           <TranscriptView

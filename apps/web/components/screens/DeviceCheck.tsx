@@ -359,7 +359,7 @@ function DeviceSelect({
         id={id}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-11 w-full truncate rounded-xl bg-canvas px-3 text-[0.95rem] ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="min-h-11 w-full truncate rounded-xl bg-canvas px-3 text-base ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {devices.map((d, i) => (
           <option key={d.deviceId} value={d.deviceId}>

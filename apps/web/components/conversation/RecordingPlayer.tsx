@@ -24,20 +24,20 @@ export function RecordingPlayer({ persona, conversation, currentTime, playing, o
   const recording = conversation.recording;
 
   return (
-    <section aria-label="Recording" className="flex flex-col gap-3">
-      <div className="relative aspect-video w-full overflow-hidden rounded-3xl bg-stage text-[#f3ebe1]">
+    <section aria-label="Recording" className="flex flex-col gap-4">
+      <div className="relative aspect-video w-full overflow-hidden rounded-3xl bg-stage text-[#f3ebe1] lg:rounded-[2rem]">
         <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-          <Portrait persona={persona} breathe={playing} className="size-24 sm:size-36" />
+          <Portrait persona={persona} breathe={playing} className="size-24 sm:size-40 lg:size-52" />
           {!recording && (
             <div className="max-w-sm space-y-1">
-              <p className="font-medium">This conversation wasn&apos;t recorded.</p>
-              <p className="text-sm text-[#f3ebe1]/70">Saving conversations (with your consent) is coming soon.</p>
+              <p className="text-lg font-medium">This conversation wasn&apos;t recorded.</p>
+              <p className="text-base text-[#f3ebe1]/70">Saving conversations (with your consent) is coming soon.</p>
             </div>
           )}
         </div>
 
         {conversation.isSample && (
-          <p className="absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#2b2420]">
+          <p className="absolute top-4 left-4 rounded-full bg-white/90 px-3 py-1 text-sm font-medium text-[#2b2420]">
             Sample: no video file
           </p>
         )}
@@ -45,7 +45,7 @@ export function RecordingPlayer({ persona, conversation, currentTime, playing, o
         {recording && (
           <div
             aria-hidden="true"
-            className="absolute right-3 bottom-3 flex aspect-video w-24 items-center justify-center rounded-xl bg-white/10 text-xs text-white/70 ring-1 ring-white/25 sm:w-36"
+            className="absolute right-4 bottom-4 flex aspect-video w-28 items-center justify-center rounded-xl bg-white/10 text-sm text-white/70 ring-1 ring-white/25 sm:w-44 lg:w-56"
           >
             You
           </div>
@@ -53,16 +53,16 @@ export function RecordingPlayer({ persona, conversation, currentTime, playing, o
       </div>
 
       {recording && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={onTogglePlay}
             aria-label={playing ? "Pause" : "Play"}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {playing ? <PauseIcon className="size-5" /> : <PlayIcon className="size-5" />}
+            {playing ? <PauseIcon className="size-6" /> : <PlayIcon className="size-6" />}
           </button>
-          <span className="w-24 shrink-0 text-sm text-muted tabular-nums">
+          <span className="w-28 shrink-0 text-base text-muted tabular-nums">
             {formatClock(currentTime)} / {formatClock(recording.durationSeconds)}
           </span>
           <div className="relative flex-1">

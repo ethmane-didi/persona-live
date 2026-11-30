@@ -47,13 +47,13 @@ export function PersonaPicker({
                 persona={p}
                 breathe={selected}
                 className={`transition-[width,height] duration-300 ease-out ${
-                  selected ? "size-48 sm:size-60" : "size-16 sm:size-20"
+                  selected ? "size-48 sm:size-60 lg:size-72" : "size-16 sm:size-20 lg:size-24"
                 }`}
               />
               {!selected && (
-                <span aria-hidden="true" className="flex flex-col items-center text-sm leading-tight">
+                <span aria-hidden="true" className="flex flex-col items-center text-base leading-tight">
                   <span className="font-medium text-ink">{p.name}</span>
-                  {!p.available && <span className="text-xs text-muted">Coming soon</span>}
+                  {!p.available && <span className="text-sm text-muted">Coming soon</span>}
                 </span>
               )}
             </label>

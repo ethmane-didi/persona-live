@@ -23,7 +23,7 @@ export function DeviceMenu({ kind, label }: { kind: "audioinput" | "videoinput";
         value={activeDeviceId}
         disabled={devices.length === 0}
         onChange={(e) => void setActiveMediaDevice(e.target.value)}
-        className="min-h-11 w-full truncate rounded-xl bg-canvas px-3 text-[0.95rem] text-ink ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
+        className="min-h-11 w-full truncate rounded-xl bg-canvas px-3 text-base text-ink ring-1 ring-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
       >
         {devices.length === 0 && <option value="">No {fallback.toLowerCase()} found</option>}
         {devices.map((d, i) => (

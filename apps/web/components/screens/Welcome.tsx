@@ -80,17 +80,17 @@ export function Welcome({
         </Banner>
       )}
 
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 pt-12 pb-10 text-center motion-safe:animate-fade-in sm:pt-16">
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 pt-12 pb-10 text-center motion-safe:animate-fade-in sm:pt-16 lg:max-w-2xl lg:pt-20">
       <PersonaPicker personas={personas} selectedId={persona.id} onChange={onPersonaChange} />
 
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mt-8 font-display text-5xl font-medium tracking-tight focus:outline-none sm:text-6xl"
+        className="mt-8 font-display text-5xl font-medium tracking-tight focus:outline-none sm:text-6xl lg:mt-10 lg:text-7xl"
       >
         {persona.name}
       </h1>
-      <p className="mt-3 max-w-sm text-lg text-balance text-muted">{persona.tagline}</p>
+      <p className="mt-3 max-w-md text-lg text-balance text-muted lg:text-xl">{persona.tagline}</p>
       {!persona.available && (
         <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface/70 px-3 py-1 text-sm text-muted ring-1 ring-line">
           Coming soon
@@ -114,7 +114,7 @@ export function Welcome({
             aria-describedby={showConsentHint ? consentHintId : undefined}
             className="mt-0.5 size-5 shrink-0 cursor-pointer accent-accent"
           />
-          <span className="text-[0.95rem] leading-snug">
+          <span className="text-base leading-snug">
             I&apos;m 18 or older, and I understand that {persona.name} is an AI, not a person.
           </span>
         </label>
@@ -140,14 +140,14 @@ export function Welcome({
         Start conversation
       </Button>
       {!persona.available ? (
-        <p id={unavailableId} className="mt-3 text-sm text-muted">
+        <p id={unavailableId} className="mt-3 text-base text-muted">
           {persona.name} isn&apos;t available yet. Pick another persona to talk now.
         </p>
       ) : (
-        !signedIn && <p className="mt-3 text-sm text-muted">You&apos;ll sign in first, with a link sent to your email.</p>
+        !signedIn && <p className="mt-3 text-base text-muted">You&apos;ll sign in first, with a link sent to your email.</p>
       )}
 
-      <footer className="mt-auto space-y-1 pt-10 text-xs text-muted">
+      <footer className="mt-auto space-y-1 pt-10 text-sm text-muted">
         <p>
           {aiDisclosure(persona.name)} {persona.name} listens while talking, so you can interrupt any time.
         </p>

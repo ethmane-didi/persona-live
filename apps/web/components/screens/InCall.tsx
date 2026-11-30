@@ -223,7 +223,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
   const errors = [deviceError, cameraError].filter((m): m is string => Boolean(m));
 
   return (
-    <div className="flex h-dvh flex-col gap-3 p-3 motion-safe:animate-fade-in sm:p-5 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-5 md:p-6">
+    <div className="flex h-dvh flex-col gap-3 p-3 motion-safe:animate-fade-in sm:p-5 md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:gap-5 md:p-6 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-6">
       <h1 ref={headingRef} tabIndex={-1} className="sr-only">
         Call with {persona.name}
       </h1>
@@ -258,7 +258,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
               {stateLabel}
             </span>
           </div>
-          <p className="rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#2b2420] shadow-sm">{AI_CHIP}</p>
+          <p className="rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-[#2b2420] shadow-sm md:text-sm">{AI_CHIP}</p>
         </div>
 
         {/* Top right: time left (last 2 minutes; on desktop it's also in the side panel). */}
@@ -306,7 +306,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
             }`}
           >
             {captions.length > 0 && (
-              <div className="max-w-2xl rounded-2xl bg-black/60 px-4 py-2.5 text-center text-base leading-relaxed text-white backdrop-blur-md sm:text-lg">
+              <div className="max-w-3xl rounded-2xl bg-black/60 px-4 py-2.5 text-center text-base leading-relaxed text-white backdrop-blur-md sm:text-lg xl:text-xl">
                 {captions.map((c) => (
                   <p key={c.streamInfo.id}>{c.text}</p>
                 ))}
@@ -359,7 +359,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
         </div>
       </GlowRing>
 
-      <p className="text-center text-xs text-muted md:hidden">{DATA_DISCLOSURE}</p>
+      <p className="text-center text-sm text-muted md:hidden">{DATA_DISCLOSURE}</p>
 
       {/* ---------- Desktop side panel ---------- */}
       <aside
@@ -369,8 +369,8 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
         <div className="flex items-center gap-3">
           <Portrait persona={persona} breathe={false} className="size-12" />
           <div className="min-w-0">
-            <p className="font-display text-xl font-medium">{persona.name}</p>
-            <p className="flex items-center gap-1.5 text-sm text-muted">
+            <p className="font-display text-2xl font-medium">{persona.name}</p>
+            <p className="flex items-center gap-1.5 text-base text-muted">
               <span aria-hidden="true" className={`size-2 rounded-full ${RING_DOT[ring]} ring-1 ring-line`} />
               {stateLabel}
             </p>
@@ -378,7 +378,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
         </div>
 
         {secondsLeft !== null && (
-          <p className="flex items-baseline justify-between rounded-2xl bg-surface-2 px-4 py-2.5 text-sm">
+          <p className="flex items-baseline justify-between rounded-2xl bg-surface-2 px-4 py-3 text-base">
             <span className="text-muted">Time left</span>
             <span className={`font-medium tabular-nums ${showCountdown ? "text-accent" : "text-ink"}`}>
               {formatClock(secondsLeft)}
@@ -429,7 +429,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
             <LeaveIcon className="size-5" />
             End conversation
           </button>
-          <p className="text-xs text-muted">{DATA_DISCLOSURE}</p>
+          <p className="text-sm text-muted">{DATA_DISCLOSURE}</p>
         </div>
       </aside>
 
@@ -462,7 +462,7 @@ export function InCall({ persona, prefs, deviceError, onLive, onLeave, maxSecond
 function PanelSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2.5">
-      <h2 className="text-sm font-medium">{title}</h2>
+      <h2 className="text-base font-medium">{title}</h2>
       {children}
     </section>
   );
@@ -485,7 +485,7 @@ function ToggleRow({
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-[0.95rem] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-base hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {icon}
       <span className="flex-1">{label}</span>
