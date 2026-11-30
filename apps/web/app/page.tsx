@@ -1,5 +1,6 @@
 import { TalkToLumi } from "@/components/TalkToLumi";
 import type { Account } from "@/lib/account";
+import { isPersonaId, LUMI } from "@/lib/personas";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { fetchUsage } from "@/lib/usage";
 
@@ -13,6 +14,7 @@ type Props = {
 export default async function HomePage({ searchParams }: Props) {
   const params = await searchParams;
   const authError = typeof params.auth_error === "string" ? params.auth_error : null;
+  const initialPersonaId = isPersonaId(params.persona) ? params.persona : LUMI.id;
 
   let account: Account | null = null;
   const supabase = await createSupabaseServer();
@@ -29,6 +31,9 @@ export default async function HomePage({ searchParams }: Props) {
         account={account}
         googleEnabled={process.env.NEXT_PUBLIC_AUTH_GOOGLE === "true"}
         authError={authError}
+        initialPersonaId={initialPersonaId}
+        autoStart={params.start === "1"}
+        openSignIn={params.signin === "1"}
       />
     </main>
   );

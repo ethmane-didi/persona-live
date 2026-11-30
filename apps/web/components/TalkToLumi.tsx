@@ -6,10 +6,10 @@ import { DisconnectReason, type MediaDeviceFailure } from "livekit-client";
 import type { Account } from "@/lib/account";
 import type { ConnectionDetails } from "@/lib/connection-details";
 import { cameraCaptureOptions, deviceFailureMessage, micCaptureOptions, type DevicePrefs } from "@/lib/media";
-import { getPersona, LUMI, PERSONAS } from "@/lib/personas";
+import { getPersona, PERSONAS } from "@/lib/personas";
 import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { notifyCallEnded } from "@/lib/token";
-import type { Usage } from "@/lib/usage";
+import { canStartCall, type Usage } from "@/lib/usage";
 import { DeviceCheck } from "./screens/DeviceCheck";
 import { End, type CallSummary } from "./screens/End";
 import { InCall } from "./screens/InCall";
@@ -37,6 +37,12 @@ type Props = {
   googleEnabled: boolean;
   /** "link" / "google" after a failed sign-in redirect. */
   authError: string | null;
+  /** From ?persona=… (e.g. "Talk to Kai" on a conversation page). */
+  initialPersonaId: string;
+  /** ?start=1: skip to the device check when signed in and the 18+ tick is stored. */
+  autoStart: boolean;
+  /** ?signin=1: open the sign-in screen (the sign-up banner on other pages links here). */
+  openSignIn: boolean;
 };
 
 /**
@@ -49,12 +55,21 @@ function hashAuthError(): string | null {
   return hash.get("error_code") === "otp_expired" ? "expired" : "link";
 }
 
-export function TalkToLumi({ account, googleEnabled, authError: serverAuthError }: Props) {
+export function TalkToLumi({
+  account,
+  googleEnabled,
+  authError: serverAuthError,
+  initialPersonaId,
+  autoStart,
+  openSignIn,
+}: Props) {
   const [authError, setAuthError] = useState<string | null>(serverAuthError);
-  const [step, setStep] = useState<Step>(serverAuthError ? { kind: "sign-in" } : { kind: "welcome" });
+  const [step, setStep] = useState<Step>(
+    serverAuthError || (openSignIn && !account) ? { kind: "sign-in" } : { kind: "welcome" },
+  );
   // Focus moves to each new screen's heading, but not on first page load.
   const [navigated, setNavigated] = useState(false);
-  const [personaId, setPersonaId] = useState(LUMI.id);
+  const [personaId, setPersonaId] = useState(initialPersonaId);
   const [consent, setConsent] = useState(false);
   const [prefs, setPrefs] = useState<DevicePrefs>({ cameraOn: false });
   const [deviceError, setDeviceError] = useState<string | null>(null);
@@ -70,7 +85,18 @@ export function TalkToLumi({ account, googleEnabled, authError: serverAuthError 
 
   // Restore the consent tick, and tidy ?signed_in / ?auth_error out of the address bar.
   useEffect(() => {
-    if (window.localStorage.getItem(CONSENT_KEY) === "1") setConsent(true);
+    const storedConsent = window.localStorage.getItem(CONSENT_KEY) === "1";
+    if (storedConsent) setConsent(true);
+    if (
+      autoStart &&
+      storedConsent &&
+      account &&
+      getPersona(initialPersonaId).available &&
+      canStartCall(account.usage)
+    ) {
+      setNavigated(true);
+      setStep({ kind: "device-check" });
+    }
     const fromHash = hashAuthError();
     if (fromHash && !account) {
       setAuthError(fromHash);
@@ -181,6 +207,7 @@ export function TalkToLumi({ account, googleEnabled, authError: serverAuthError 
           consent={consent}
           onConsentChange={changeConsent}
           onStart={() => go({ kind: signedIn ? "device-check" : "sign-in" })}
+          onSignIn={() => go({ kind: "sign-in" })}
           signedIn={signedIn}
           usage={usage}
           focusHeading={navigated}

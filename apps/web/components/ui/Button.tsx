@@ -19,8 +19,13 @@ const SIZES: Record<Size, string> = {
   lg: "min-h-14 px-8 text-lg",
 };
 
+/** The same look for links (e.g. next/link) that act like buttons. */
+export function buttonClasses(variant: Variant = "primary", size: Size = "md", className = ""): string {
+  return `${BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
+}
+
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size };
 
 export function Button({ variant = "primary", size = "md", className = "", type = "button", ...props }: Props) {
-  return <button type={type} className={`${BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`} {...props} />;
+  return <button type={type} className={buttonClasses(variant, size, className)} {...props} />;
 }

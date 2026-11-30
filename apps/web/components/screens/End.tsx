@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { formatDuration } from "@/lib/format";
 import type { Persona } from "@/lib/personas";
 import { canStartCall, type Usage } from "@/lib/usage";
-import { Button } from "../ui/Button";
+import { Button, buttonClasses } from "../ui/Button";
 import { CheckIcon, StarIcon } from "../ui/icons";
 import { LimitReachedText, MinutesChip } from "../ui/MinutesChip";
 import { Portrait } from "../ui/Portrait";
@@ -60,6 +61,12 @@ export function End({ persona, summary, onTalkAgain, onRestart, usage, focusHead
       )}
 
       {talked && <Rating persona={persona} sessionId={summary.sessionId} />}
+
+      {talked && (
+        <Link href={`/conversations/${summary.sessionId}`} className={buttonClasses("ghost", "md", "mt-6")}>
+          View conversation
+        </Link>
+      )}
 
       {!canTalkAgain && usage && (
         <p className="mt-8 text-sm text-muted">

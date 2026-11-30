@@ -54,6 +54,11 @@ DM Sans via `next/font` (self-hosted, OFL). With "reduce motion" on, all animati
 | `app/auth/confirm/route.ts` | Not used yet: token-hash sign-in for when custom SMTP allows editing the email templates |
 | `proxy.ts` | Refreshes the Supabase session cookie on each request (Next 16's name for middleware) |
 | `lib/supabase/` | Supabase clients: server (as the user), browser (sign-in), admin (secret key, webhook only) |
+| `components/ui/PersonaPicker.tsx` | Welcome's persona choice: selected one large, the others small beside it (a native radio group) |
+| `components/ui/DeviceMenu.tsx` | Mic / camera dropdowns that switch devices live during the call |
+| `app/conversations/[id]/page.tsx` | The conversation page. `/conversations/sample` shows made-up data for the design; a real call id shows that call's details (owner only, via RLS) |
+| `components/conversation/` | Recording player (laid out like the call), timestamped transcript in sections, and the actions |
+| `lib/sample-conversation.ts` | The made-up sample conversation |
 | `components/screens/SignIn.tsx` | Email magic link, "Check your email", optional Google button |
 | `components/TalkToLumi.tsx` | Moves between the four screens; joins the LiveKit room with the chosen devices and plays Lumi's audio |
 | `components/screens/Welcome.tsx` | Portrait, persona switcher, voice preview (disabled until a clip is recorded), required 18+ / AI checkbox, Start |
@@ -146,3 +151,23 @@ the webhook then. You'll see `[livekit webhook] participant_joined …` lines in
 
 What's stored: the user's email (Supabase Auth), their call times and ratings. The page
 says so (`lib/disclosure.ts`).
+
+## Personas, in-call layout and conversation pages
+
+- **Personas:** `lib/personas.ts` has Lumi and **Kai**, a placeholder (`available: false`).
+  Kai can be selected and previewed, but Start says "coming soon", and `/api/token` only
+  accepts personas that are available.
+- **In-call:** on desktop the controls sit in a side panel (Mute + mic dropdown, Camera +
+  camera dropdown, captions, End conversation, time left). On mobile there's a bottom bar,
+  and **⋯** opens a sheet with the device dropdowns. An "AI persona · not a real person"
+  chip stays on the video for the whole call.
+- **Conversation page:** the End screen links to `/conversations/<call id>`. Until
+  recordings exist it shows the call's persona, date and length, and says nothing was
+  recorded. To see the full design (player, transcript, sections), open
+  `/conversations/sample`. Download and Delete stay disabled until recordings exist.
+- **Links:** `/?persona=kai` preselects a persona; adding `&start=1` jumps to the device
+  check (if you're signed in and already ticked 18+). `/?signin=1` opens sign-in.
+- **Sign-up banner:** shown to signed-out visitors on Welcome and the sample conversation.
+
+The next step (recording with consent, transcripts, auto-titles, download, delete) is
+planned in [`docs/RECORDINGS-PLAN.md`](../../docs/RECORDINGS-PLAN.md).

@@ -8,5 +8,13 @@ export const DATA_DISCLOSURE =
 
 export const AI_DISCLOSURE = "Lumi is an AI, not a person.";
 
+/** The same, for any persona. */
+export function aiDisclosure(personaName: string): string {
+  return `${personaName} is an AI, not a person.`;
+}
+
+/** The chip that stays on the persona's video for the whole call. */
+export const AI_CHIP = "AI persona · not a real person";
+
 /** What signing in stores (Phase 4, Supabase). */
 export const ACCOUNT_DISCLOSURE = "Signing in stores your email, your call times and any ratings you send.";

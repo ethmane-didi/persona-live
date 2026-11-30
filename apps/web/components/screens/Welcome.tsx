@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
-import { ACCOUNT_DISCLOSURE, AI_DISCLOSURE, DATA_DISCLOSURE } from "@/lib/disclosure";
+import { ACCOUNT_DISCLOSURE, aiDisclosure, DATA_DISCLOSURE } from "@/lib/disclosure";
 import type { Persona } from "@/lib/personas";
 import { canStartCall, type Usage } from "@/lib/usage";
 import { Button } from "../ui/Button";
 import { PauseIcon, PlayIcon, SpeakerIcon } from "../ui/icons";
 import { LimitReachedText, MinutesChip } from "../ui/MinutesChip";
-import { Portrait } from "../ui/Portrait";
+import { Banner } from "../ui/Banner";
+import { PersonaPicker } from "../ui/PersonaPicker";
 
 type Props = {
   personas: readonly Persona[];
@@ -17,6 +18,8 @@ type Props = {
   consent: boolean;
   onConsentChange: (value: boolean) => void;
   onStart: () => void;
+  /** Go to the sign-in screen (from the sign-up banner). */
+  onSignIn: () => void;
   signedIn: boolean;
   /** Today's minutes; null when signed out or unknown. */
   usage: Usage | null;
@@ -30,6 +33,7 @@ export function Welcome({
   consent,
   onConsentChange,
   onStart,
+  onSignIn,
   signedIn,
   usage,
   focusHeading,
@@ -40,6 +44,7 @@ export function Welcome({
   const consentHintId = useId();
   const [showLimit, setShowLimit] = useState(false);
   const limitReached = signedIn && !canStartCall(usage);
+  const unavailableId = useId();
 
   // The button stays clickable (disabled buttons can't be focused or explained);
   // without the tick it says why and moves focus to the checkbox.
@@ -57,53 +62,43 @@ export function Welcome({
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col items-center px-6 pt-14 pb-10 text-center motion-safe:animate-fade-in sm:pt-20">
-      <Portrait persona={persona} className="size-52 sm:size-64" />
+    <div className="flex min-h-dvh flex-col">
+      {!signedIn && (
+        <Banner
+          label="Sign up"
+          action={
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="rounded-full px-2 py-1 font-medium text-accent underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              Sign up or sign in
+            </button>
+          }
+        >
+          Sign up to start talking and keep a history of your conversations.
+        </Banner>
+      )}
+
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 pt-12 pb-10 text-center motion-safe:animate-fade-in sm:pt-16">
+      <PersonaPicker personas={personas} selectedId={persona.id} onChange={onPersonaChange} />
 
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mt-10 font-display text-5xl font-medium tracking-tight focus:outline-none sm:text-6xl"
+        className="mt-8 font-display text-5xl font-medium tracking-tight focus:outline-none sm:text-6xl"
       >
         {persona.name}
       </h1>
       <p className="mt-3 max-w-sm text-lg text-balance text-muted">{persona.tagline}</p>
-      {signedIn && usage && <MinutesChip usage={usage} className="mt-4" />}
-
-      <VoicePreview persona={persona} />
-
-      {personas.length > 0 && (
-        <fieldset className="mt-8 w-full">
-          <legend className="mb-3 text-sm font-medium text-muted">Who would you like to talk to?</legend>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            {personas.map((p) => {
-              const selected = p.id === persona.id;
-              return (
-                <label
-                  key={p.id}
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-                    selected ? "bg-surface ring-2 ring-accent" : "bg-surface/60 ring-line hover:bg-surface"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="persona"
-                    value={p.id}
-                    checked={selected}
-                    onChange={() => onPersonaChange(p.id)}
-                    className="sr-only"
-                  />
-                  <Portrait persona={p} className="size-10" />
-                  <span>
-                    <span className="block font-medium">{p.name}</span>
-                    <span className="block text-sm text-muted">{p.role}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+      {!persona.available && (
+        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface/70 px-3 py-1 text-sm text-muted ring-1 ring-line">
+          Coming soon
+        </p>
       )}
+      {persona.available && signedIn && usage && <MinutesChip usage={usage} className="mt-4" />}
+
+      <VoicePreview key={persona.id} persona={persona} />
 
       <div className="mt-8 w-full rounded-2xl bg-surface/70 px-4 py-3 text-left ring-1 ring-line">
         <label className="flex cursor-pointer items-start gap-3">
@@ -135,16 +130,31 @@ export function Welcome({
           <LimitReachedText usage={usage} />
         </p>
       )}
-      <Button size="lg" onClick={start} className="mt-6 w-full sm:w-auto">
+      <Button
+        size="lg"
+        onClick={start}
+        disabled={!persona.available}
+        aria-describedby={persona.available ? undefined : unavailableId}
+        className="mt-6 w-full sm:w-auto"
+      >
         Start conversation
       </Button>
-      {!signedIn && <p className="mt-3 text-sm text-muted">You&apos;ll sign in first, with a link sent to your email.</p>}
+      {!persona.available ? (
+        <p id={unavailableId} className="mt-3 text-sm text-muted">
+          {persona.name} isn&apos;t available yet. Pick another persona to talk now.
+        </p>
+      ) : (
+        !signedIn && <p className="mt-3 text-sm text-muted">You&apos;ll sign in first, with a link sent to your email.</p>
+      )}
 
       <footer className="mt-auto space-y-1 pt-10 text-xs text-muted">
-        <p>{AI_DISCLOSURE} She listens while she talks, so you can interrupt any time.</p>
+        <p>
+          {aiDisclosure(persona.name)} {persona.name} listens while talking, so you can interrupt any time.
+        </p>
         <p>{DATA_DISCLOSURE}</p>
         <p>{ACCOUNT_DISCLOSURE}</p>
       </footer>
+    </div>
     </div>
   );
 }

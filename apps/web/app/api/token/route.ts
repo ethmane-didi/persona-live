@@ -30,7 +30,8 @@ function fail(status: number, code: TokenErrorCode, error: string): Response {
 async function readPersonaId(request: Request): Promise<string> {
   const body: unknown = await request.json().catch(() => ({}));
   const id = (body as { personaId?: unknown }).personaId;
-  return typeof id === "string" && PERSONAS.some((p) => p.id === id) ? id : LUMI.id;
+  // Only personas the agent can actually be (Kai is a placeholder until then).
+  return typeof id === "string" && PERSONAS.some((p) => p.id === id && p.available) ? id : LUMI.id;
 }
 
 export async function POST(request: Request): Promise<Response> {
