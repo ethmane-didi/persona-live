@@ -47,7 +47,7 @@ export function PersonaPicker({
                 persona={p}
                 breathe={selected}
                 className={`transition-[width,height] duration-300 ease-out ${
-                  selected ? "size-48 sm:size-60 lg:size-72" : "size-16 sm:size-20 lg:size-24"
+                  selected ? "size-[clamp(8.5rem,26dvh,17rem)]" : "size-[clamp(3.5rem,9dvh,5.5rem)]"
                 }`}
               />
               {!selected && (

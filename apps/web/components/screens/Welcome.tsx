@@ -80,27 +80,29 @@ export function Welcome({
         </Banner>
       )}
 
-    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 pt-12 pb-10 text-center motion-safe:animate-fade-in sm:pt-16 lg:max-w-2xl lg:pt-20">
+    <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-6 pt-[clamp(1rem,4dvh,4rem)] pb-[clamp(1rem,3dvh,2.5rem)] text-center motion-safe:animate-fade-in lg:max-w-2xl">
       <PersonaPicker personas={personas} selectedId={persona.id} onChange={onPersonaChange} />
 
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mt-8 font-display text-5xl font-medium tracking-tight focus:outline-none sm:text-6xl lg:mt-10 lg:text-7xl"
+        className="mt-[clamp(0.75rem,2.5dvh,2rem)] font-display text-[clamp(2.5rem,6.5dvh,4.5rem)] leading-none font-medium tracking-tight focus:outline-none"
       >
         {persona.name}
       </h1>
-      <p className="mt-3 max-w-md text-lg text-balance text-muted lg:text-xl">{persona.tagline}</p>
+      <p className="mt-[clamp(0.5rem,1.2dvh,1rem)] max-w-md text-lg text-balance text-muted [@media(min-height:900px)]:text-xl">
+        {persona.tagline}
+      </p>
       {!persona.available && (
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface/70 px-3 py-1 text-sm text-muted ring-1 ring-line">
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-surface/70 px-3 py-1 text-sm text-muted ring-1 ring-line">
           Coming soon
         </p>
       )}
-      {persona.available && signedIn && usage && <MinutesChip usage={usage} className="mt-4" />}
+      {persona.available && signedIn && usage && <MinutesChip usage={usage} className="mt-3" />}
 
       <VoicePreview key={persona.id} persona={persona} />
 
-      <div className="mt-8 w-full rounded-2xl bg-surface/70 px-4 py-3 text-left ring-1 ring-line">
+      <div className="mt-[clamp(1rem,3dvh,2rem)] w-full rounded-2xl bg-surface/70 px-4 py-2.5 text-left ring-1 ring-line">
         <label className="flex cursor-pointer items-start gap-3">
           <input
             ref={consentRef}
@@ -126,7 +128,7 @@ export function Welcome({
       </div>
 
       {showLimit && usage && (
-        <p role="alert" className="mt-6 text-sm font-medium text-danger">
+        <p role="alert" className="mt-3 text-sm font-medium text-danger">
           <LimitReachedText usage={usage} />
         </p>
       )}
@@ -135,19 +137,19 @@ export function Welcome({
         onClick={start}
         disabled={!persona.available}
         aria-describedby={persona.available ? undefined : unavailableId}
-        className="mt-6 w-full sm:w-auto"
+        className="mt-[clamp(0.75rem,2dvh,1.5rem)] w-full sm:w-auto"
       >
         Start conversation
       </Button>
       {!persona.available ? (
-        <p id={unavailableId} className="mt-3 text-base text-muted">
+        <p id={unavailableId} className="mt-2 text-base text-muted">
           {persona.name} isn&apos;t available yet. Pick another persona to talk now.
         </p>
       ) : (
-        !signedIn && <p className="mt-3 text-base text-muted">You&apos;ll sign in first, with a link sent to your email.</p>
+        !signedIn && <p className="mt-2 text-base text-muted">You&apos;ll sign in first, with a link sent to your email.</p>
       )}
 
-      <footer className="mt-auto space-y-1 pt-10 text-sm text-muted">
+      <footer className="mt-auto space-y-0.5 pt-[clamp(1rem,3dvh,2.5rem)] text-sm text-muted">
         <p>
           {aiDisclosure(persona.name)} {persona.name} listens while talking, so you can interrupt any time.
         </p>
@@ -174,13 +176,13 @@ function VoicePreview({ persona }: { persona: Persona }) {
 
   if (!persona.voicePreviewUrl) {
     return (
-      <div className="mt-6 flex flex-col items-center gap-1">
+      <div className="mt-[clamp(0.5rem,1.5dvh,1.25rem)] flex flex-wrap items-center justify-center gap-x-1">
         <Button variant="ghost" disabled aria-describedby={noteId}>
           <SpeakerIcon className="size-5" />
           {persona.previewLabel}
         </Button>
         <p id={noteId} className="text-sm text-muted">
-          Voice preview coming soon
+          (coming soon)
         </p>
       </div>
     );
@@ -206,7 +208,7 @@ function VoicePreview({ persona }: { persona: Persona }) {
   };
 
   return (
-    <Button variant="secondary" onClick={toggle} aria-pressed={playing} className="mt-6">
+    <Button variant="secondary" onClick={toggle} aria-pressed={playing} className="mt-[clamp(0.5rem,1.5dvh,1.25rem)]">
       {playing ? <PauseIcon className="size-5" /> : <PlayIcon className="size-5" />}
       {persona.previewLabel}
     </Button>
